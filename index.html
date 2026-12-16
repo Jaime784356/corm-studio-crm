@@ -1961,6 +1961,29 @@
           return y + '-' + String(n + 1).padStart(3, '0');
         };
 
+        /* ---------- copia de seguridad ----------
+           Los datos viven en este navegador: se avisa a los 7 días de la última copia. */
+        const BACKUP_KEY = 'corm-ultima-copia';
+        function markBackup() {
+          try {
+            localStorage.setItem(BACKUP_KEY, today());
+          } catch {}
+        }
+        function needsBackup() {
+          if (mode !== 'live' || isEmpty()) {
+            return false;
+          }
+          let date = '';
+          try {
+            date = localStorage.getItem(BACKUP_KEY) || '';
+          } catch {}
+          if (!/^\d{4}-\d\d-\d\d$/.test(date)) {
+            markBackup(); // primer uso: la semana empieza a contar hoy
+            return false;
+          }
+          return daysBetween(today(), date) >= 7;
+        }
+
         /* ---------- estado de la interfaz ----------
            Filtros y orden: se recuerdan en este navegador. */
         const settings = {
@@ -3353,7 +3376,10 @@
                   >${db ? html`<button data-action="showOwnData">Empezar con mis datos</button>` : ''}`
               : notice
                 ? html`<span>${notice}</span>`
-                : ''
+                : needsBackup()
+                  ? html`<span>Tus datos solo están en este navegador. Toca descargar la copia semanal.</span
+                      ><button data-action="exportData" data-kind="todo">Descargar copia</button>`
+                  : ''
           ).toString();
           const v = $('#view');
           preserveInput(v, () => {
@@ -5066,6 +5092,10 @@
                   filename: n,
                   data: new Blob([t], { type: k === 'todo' ? 'application/json' : 'text/csv;charset=utf-8' }),
                 });
+                if (k === 'todo' && mode === 'live') {
+                  markBackup();
+                  render();
+                }
                 return;
               } catch (e) {
                 if (/declin|cancel|denied/i.test(e?.code || '')) {
