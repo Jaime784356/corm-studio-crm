@@ -2,6 +2,8 @@
 
 CRM para gestionar clientes, llamadas, propuestas, proyectos, tareas, facturas, gastos e impuestos.
 
+Web: https://jaime784356.github.io/corm-studio-crm/
+
 - `index.html`: la aplicación completa.
 - `almacen.js`: guarda los datos en el navegador.
 
